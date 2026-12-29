@@ -744,7 +744,7 @@ bool iswalletused=false;
         orderid = idTransaction.toString();
 
         if(iswalletsused) {
-          updateWalletPoints(idTransaction.toString());
+
           updateWalletBalance();
         }
 
@@ -881,7 +881,7 @@ transactionId+"\n"+"Order ID : "+orderId_get+"\nCustomer ID : "+customerId+"\n"+
             if(transactionId.trim().compareTo(orderid)==0) {
               paymentstatus = "1";
 
-
+              updateWalletPoints(orderId_get.toString());
               updatePaymentStatus(
                   transactiondetails, transactionId, paymentstatus);
 
