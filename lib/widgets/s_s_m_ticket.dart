@@ -404,7 +404,7 @@ class _SSMTicketState extends State<SSMTicket> {
 
     var response2= await  apihelper1.post(Apimethodes.getUserDetails,formDataPayload: m);
     Navigator.pop(context);
-    var js= jsonDecode(jsonDecode(response2)) ;
+    var js= jsonDecode(response2) ;
     ProfileDataEntity entity=ProfileDataEntity.fromJson(js);
 
     setState(() {
@@ -442,6 +442,7 @@ class _SSMTicketState extends State<SSMTicket> {
       ResponsiveInfo.showLoaderDialog(context);
     });
     String? token= await AppStorage.getString(AppStorage.token);
+
     final response = await SavekartApiService.get(
       Apimethodes.getEventData,
       token: token!,

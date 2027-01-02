@@ -109,7 +109,7 @@ class _OrderItemDetailsScreenState extends State<OrderItemDetailsScreen> {
 
 
 
-    var js= jsonDecode(jsonDecode(response)) ;
+    var js= jsonDecode(response) ;
 
     print(js);
 
@@ -588,7 +588,7 @@ class _OrderItemDetailsScreenState extends State<OrderItemDetailsScreen> {
         ApiHelper apihelper3 = new ApiHelper();
 
         var response2= await  apihelper3.post(Apimethodes.getUserDetails,formDataPayload: m);
-        var js= jsonDecode(jsonDecode(response2)) ;
+        var js= jsonDecode(response2) ;
         ProfileDataEntity entity=ProfileDataEntity.fromJson(js);
         email=entity.data!.emailId.toString();
         phone=entity.data!.mobile.toString();

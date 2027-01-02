@@ -1,23 +1,30 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import 'deviceinfohelper.dart';
+
 class SavekartApiService {
   // Change this to your API base URL
-  static const String baseUrl = 'https://mysaving.in/SavekartApi/';
+  // static const String baseUrl = 'https://mysaving.in/SavekartApi/';
+
+  static const String baseUrl = 'https://sansabiz.com/Backend/saveapp/appapi/savekart/';
 
   // Common headers
-  static Map<String, String> _headers({
+  static Future<Map<String, String>> _headers({
     String? token,
-  }) {
+  }) async {
     final timestamp =
         DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+    final helper = DeviceInfoHelper();
+    final deviceInfo = await helper.buildDeviceInfoString();
 
     return {
       'Content-Type': 'application/x-www-form-urlencoded',
       'Accept': '*/*',
       'Timestamp': timestamp.toString(),
       if (token != null)
-        'Authorization': '$token|$timestamp',
+        'Authorization': '$token',
     };
   }
 
@@ -43,9 +50,22 @@ class SavekartApiService {
         );
       }
 
+      final timestamp =
+          DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+      final helper = DeviceInfoHelper();
+      final deviceInfo = await helper.buildDeviceInfoString();
+
       final response = await http.get(
         url,
-        headers: _headers(token: token),
+        headers:  {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Accept': '*/*',
+          "X-Device-Id":deviceInfo,
+          'Timestamp': timestamp.toString(),
+          if (token != null)
+            'Authorization': '$token',
+        },
       );
 
       print(response.body);
@@ -68,13 +88,22 @@ class SavekartApiService {
 
     try {
       final url = Uri.parse('$baseUrl$endpoint');
-
+      final helper = DeviceInfoHelper();
+      final deviceInfo = await helper.buildDeviceInfoString();
       print(url.path);
       print(body.toString());
-
+      final timestamp =
+          DateTime.now().millisecondsSinceEpoch ~/ 1000;
       final response = await http.post(
         url,
-        headers: _headers(token: token),
+        headers:  {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'Accept': '*/*',
+          "X-Device-Id":deviceInfo,
+          'Timestamp': timestamp.toString(),
+          if (token != null)
+            'Authorization': '$token',
+        },
         body: body ?? {},
       );
 

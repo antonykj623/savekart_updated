@@ -37,7 +37,7 @@ class _AllProductsByCategoryState extends State<AllProductsByCategory> {
     var js = jsonDecode(response);
     ProductsEntity productEntity = ProductsEntity.fromJson(js);
 
-    if (productEntity.status == 1) {
+    if (productEntity.status == 200) {
       setState(() {
         products = productEntity.data!.where((p) => p.status.toString() == "0").toList();
         isLoading = false;

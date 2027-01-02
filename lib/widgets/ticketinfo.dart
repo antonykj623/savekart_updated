@@ -256,7 +256,7 @@ class _TicketInfoScreenState extends State<TicketInfoScreen> {
 
     var response2= await  apihelper1.post(Apimethodes.getUserDetails,formDataPayload: m);
     Navigator.pop(context);
-    var js= jsonDecode(jsonDecode(response2)) ;
+    var js= jsonDecode(response2) ;
     ProfileDataEntity entity=ProfileDataEntity.fromJson(js);
 
     setState(() {

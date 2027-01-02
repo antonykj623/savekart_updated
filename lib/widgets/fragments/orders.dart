@@ -48,7 +48,7 @@ class _OrdersState extends State<Orders> {
       final apiHelper = ApiHelper();
       final response =
       await apiHelper.post(Apimethodes.getUserDetails, formDataPayload: m);
-      final js = jsonDecode(jsonDecode(response));
+      final js = jsonDecode(response);
       final entity = ProfileDataEntity.fromJson(js);
 
       if (!mounted) return;

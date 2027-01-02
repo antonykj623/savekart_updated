@@ -167,7 +167,7 @@ class _DashboardState extends State<Dashboard> {
 
 
 
-    var js= jsonDecode(jsonDecode(response)) ;
+    var js= jsonDecode(response) ;
 
     print(js);
 

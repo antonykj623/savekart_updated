@@ -9,6 +9,9 @@ class AppStorage{
   static const String walletpoint="walletPoints";
   static const String current_wallet_point="Current_wwaalet_points";
 
+  static const String username = 'username';
+  static const String password = 'password';
+
   static SaveToken(String key,String data)
   async {
 

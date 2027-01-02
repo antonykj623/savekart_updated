@@ -8,7 +8,8 @@ class Apimethodes{
    // static String getBanners="getBanners.php";
 
   static String getBanners="banners";
-   static String getProductsByCategory="getProductsByCategory.php";
+   // static String getProductsByCategory="getProductsByCategory.php";
+  static String getProductsByCategory="products-by-category";
    // static String getProductListBySubcategory="getProductListBySubcategory.php";
   static String getProductListBySubcategory="products-by-subcategory";
 
@@ -128,11 +129,14 @@ class Apimethodes{
     // static String retryNewOrder="retryNewOrder.php";
 
   static String retryNewOrder="retry-new-order";
-   static String getPaymentCredentials="getPC.php"; // need to do
+   // static String getPaymentCredentials="getPC.php";
+  static String getPaymentCredentials="get-pc";
+
    // static String generateHash="gh.php";
   static String generateHash="gh";
-   static String updateOrderStaus="changeOrderst.php"; //need to do
-    static String showMemberDetails="getDSTByPhoneNumber.php";//
+   // static String updateOrderStaus="changeOrderst.php";
+  static String updateOrderStaus="change-orderst";
+  static String showMemberDetails="getDSTByPhoneNumber.php";//
    static String getSettingsSlider="getSettingsSlider.php";
    static String getSaveAppProCount="getSaveAppProCount.php";
   // static String getUserDetails="getUserDetails.php";
@@ -141,12 +145,20 @@ class Apimethodes{
 //After api updations
 
 
-static String getEventData="getEventDetails";
-static String addEventBookingDetails="addEventBookingDetails";
-static String updatePaymentStatus="updatePaymentStatus";
-static String getEventTicket="getEventTicket";
-static String getUserDetailsByWord="getUserDetailsByWord";
-static String updateShareStatus="updateShareStatus";
-static String getSharedTicket="getSharedTicket";
+// static String getEventData="getEventDetails";
+// static String addEventBookingDetails="addEventBookingDetails";
+// static String updatePaymentStatus="updatePaymentStatus";
+// static String getEventTicket="getEventTicket";
+// static String getUserDetailsByWord="getUserDetailsByWord";
+// static String updateShareStatus="updateShareStatus";
+// //static String getSharedTicket="getSharedTicket";
+
+  static String getEventData="event-details";
+  static String addEventBookingDetails="add-event-booking";
+  static String updatePaymentStatus="update-payment-status";
+  static String getEventTicket="event-ticket"; //need to submit
+  static String getUserDetailsByWord="user-details-by-word";
+  static String updateShareStatus="update-share-status";
+  static String getSharedTicket="shared-ticket";
 
 }

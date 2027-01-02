@@ -179,7 +179,9 @@ class _LoginPageState extends State<LoginPage> {
 
                                        if(js['status'].toString().compareTo("0") !=0)
                                          {
+                                           AppStorage.setString(AppStorage.username, mobile.text.toString());
 
+                                           AppStorage.setString(AppStorage.password, Password.text.toString());
 
 
                                            AppStorage.SaveToken(AppStorage.token, js['token'].toString());

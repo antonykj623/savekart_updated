@@ -673,7 +673,7 @@ bool iswalletused=false;
     Map<String,String> m=new HashMap();
     ApiHelper apihelper1 = new ApiHelper();
     var response2= await  apihelper1.post(Apimethodes.getUserDetails,formDataPayload: m);
-    var js= jsonDecode(jsonDecode(response2)) ;
+    var js= jsonDecode(response2) ;
     ProfileDataEntity entity=ProfileDataEntity.fromJson(js);
     email=entity.data!.emailId.toString();
     phone=entity.data!.mobile.toString();
@@ -730,14 +730,14 @@ bool iswalletused=false;
     else{
 
 
-      String d = jsonDecode(response4);
+      Map<String, dynamic> data = jsonDecode(response4);
 
-      Map<String, dynamic> data=  jsonDecode(d)  ;
+     // Map<String, dynamic> data=  jsonDecode(d)  ;
 
       if(data['status']==1) {
-        String d = jsonDecode(response4);
-
-        Map<String, dynamic> data = jsonDecode(d);
+        // String d = jsonDecode(response4);
+        //
+        // Map<String, dynamic> data = jsonDecode(d);
         Uri uri = Uri.parse(data['data']);
 
         String? idTransaction = uri.queryParameters["id_transaction"];
@@ -796,9 +796,9 @@ bool iswalletused=false;
 
         Navigator.pop(context);
 
-        String d1 = jsonDecode(response1);
+       // String d1 = jsonDecode(response1);
 
-        Map<String, dynamic> data2 = jsonDecode(d1);
+        Map<String, dynamic> data2 = jsonDecode(response1);
 
         String value = data2["value"];
         print(value);
@@ -1029,7 +1029,7 @@ transactionId+"\n"+"Order ID : "+orderId_get+"\nCustomer ID : "+customerId+"\n"+
 
 
 
-    var js= jsonDecode(jsonDecode(response)) ;
+    var js= jsonDecode(response) ;
 
     print(js);
 

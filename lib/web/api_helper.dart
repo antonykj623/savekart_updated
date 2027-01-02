@@ -1,5 +1,6 @@
 
 import 'dart:async';
+import 'dart:collection';
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
@@ -7,6 +8,7 @@ import 'package:dio/dio.dart' as dio;
 import 'package:http/http.dart' as http;
 
 import 'AppStorage.dart';
+import 'apimethodes.dart';
 import 'deviceinfohelper.dart';
 
 
@@ -30,165 +32,9 @@ class ApiHelper  {
     return date.toString();
   }
 
-  Future<dynamic> get(String endpoint,
-      {bool showLoadingDialog = false,
-      bool isV5 = false,
-      bool showErrorDialog = true}) async {
-    try {
-      String url = (endpoint.startsWith(_baseUrl) ? '' : _baseUrl) + endpoint;
-      final timestamp =
-          DateTime.now().millisecondsSinceEpoch ~/ 1000;
-
-      String? token= await AppStorage.getString(AppStorage.token);
-      Map<String, String> headers = {"Authorization" : token.toString()+"."+timestamp.toString()};
-
-      _logRequest('GET', url, headers);
-
-      http.Response response = await http.get(Uri.parse(url), headers: headers);
 
 
-
-      _logResponse('GET', url, headers, response);
-
-      return _processResponse(response, showErrorDialog: showErrorDialog);
-    } on SocketException {
-      // if (showLoadingDialog) AppDialogs.closeDialog();
-      // if (showErrorDialog) {
-      //   throw FetchDataException('No Internet connection');
-      // }
-    } on TimeoutException {
-      // if (showLoadingDialog) AppDialogs.closeDialog();
-      // if (showErrorDialog) {
-      //   throw ApiNotRespondingException(sessionTimedOutMessage);
-      // }
-    }
-  }
-
-  Future<dynamic> post(endpoint,
-      {dynamic jsonPayload,
-      Map<String, String>? formDataPayload,
-      Map<String, dynamic> formDataFiles = const {},
-      bool showLoadingDialog = false,
-      bool? urlV5,
-      bool showErrorDialog = true}) async {
-
-
-    try {
-      String url = (endpoint.startsWith(_baseUrl) ? '' : _baseUrl) + endpoint;
-      // String token = (await AppStorage.getValue(AppStorage.token)) ?? '';
-      // Map<String, String> headers = {};
-      final timestamp =
-          DateTime.now().millisecondsSinceEpoch ~/ 1000;
-
-      String? token= await AppStorage.getString(AppStorage.token);
-      Map<String, String> headers = {"Authorization" : token.toString()+"."+timestamp.toString()};
-
-      http.Response response;
-      // if (showLoadingDialog) AppDialogs.showLoadingDialog();
-
-      if (jsonPayload != null) {
-        headers = {
-          'Content-type': 'application/json',
-          "Authorization" : token.toString()
-        };
-        _logRequest('POST', url, headers,
-            jsonPayload: jsonPayload,
-            formDataPayload: formDataPayload,
-            formDataFiles: formDataFiles);
-
-        response = await http
-            .post(Uri.parse(url),
-                headers: headers, body: json.encode(jsonPayload))
-            .timeout(Duration(seconds: timeoutDuration));
-      }
-      else if (formDataPayload != null) {
-        headers = {
-          'Content-type': 'multipart/form-data;',
-          "Authorization" : token.toString()
-        };
-
-        _logRequest('POST', url, headers,
-            jsonPayload: jsonPayload,
-            formDataPayload: formDataPayload,
-            formDataFiles: formDataFiles);
-
-        dio.FormData formData = dio.FormData();
-
-        if (formDataFiles.isNotEmpty) {
-          formDataFiles.forEach((key, value) async {
-            if (value is List) {
-              List<String> list = [];
-              for (int i = 0; i < value.length; i++) {
-                if (value.isNotEmpty) {
-                  list.add(value[i]);
-                }
-              }
-
-              formData.files.addAll(list.map(
-                  (e) => MapEntry(key, dio.MultipartFile.fromFileSync(e))));
-            } else {
-              formData.files
-                  .add(MapEntry(key, dio.MultipartFile.fromFileSync(value)));
-            }
-          });
-        }
-        formData.fields.addAll(formDataPayload.entries);
-
-        var res = await dio.Dio().post(
-          url,
-          options: dio.Options(validateStatus: (_) => true, headers: headers),
-          data: formData,
-
-          onSendProgress: (received, total) {
-            // print('send:${(received / total * 100).toStringAsFixed(1)}%');
-          },
-        );
-        response = http.Response(json.encode(res.data), res.statusCode ?? 0);
-        print("url : "+url+":"+response.body.toString());
-      } else {
-        _logRequest('POST', url, headers,
-            jsonPayload: jsonPayload,
-            formDataPayload: formDataPayload,
-            formDataFiles: formDataFiles);
-
-        headers = {};
-        var res = await dio.Dio().post(
-          url,
-          options: dio.Options(validateStatus: (_) => true, headers: headers),
-          onSendProgress: (received, total) {
-            // print('send:${(received / total * 100).toStringAsFixed(1)}%');
-          },
-        );
-        response = http.Response(json.encode(res.data), res.statusCode ?? 0);
-      }
-      // if (showLoadingDialog) AppDialogs.closeDialog();
-
-      _logResponse('POST', url, headers, response,
-          jsonPayload: jsonPayload,
-          formDataPayload: formDataPayload,
-          formDataFiles: formDataFiles);
-
-
-
-      return _processResponse(response, showErrorDialog: showErrorDialog);
-    } on SocketException {
-      // if (showLoadingDialog) AppDialogs.closeDialog();
-      // if (showErrorDialog) {
-      //   throw FetchDataException('No Internet connection');
-      // }
-    } on TimeoutException {
-      // if (showLoadingDialog) AppDialogs.closeDialog();
-      // if (showErrorDialog) {
-      //   throw ApiNotRespondingException(sessionTimedOutMessage);
-      // }
-    } catch (e, s) {
-      // Completer().completeError(e, s);
-      // if (showLoadingDialog) AppDialogs.closeDialog();
-    }
-  }
-
-
-  Future<dynamic> postModified(endpoint,
+  Future<dynamic> postDatafor_login(endpoint,
       {dynamic jsonPayload,
         Map<String, String>? formDataPayload,
         Map<String, dynamic> formDataFiles = const {},
@@ -203,21 +49,19 @@ class ApiHelper  {
       // Map<String, String> headers = {};
       final timestamp =
           DateTime.now().millisecondsSinceEpoch ~/ 1000;
-      final helper = DeviceInfoHelper();
-      final deviceInfo = await helper.buildDeviceInfoString();
 
       String? token= await AppStorage.getString(AppStorage.token);
-      Map<String, String> headers = {"Authorization" : token.toString(),
-        "X-Device-Id":deviceInfo
-      };
-
+      Map<String, String> headers = {"Authorization" : token.toString()+"."+timestamp.toString()};
+      final helper = DeviceInfoHelper();
+      final deviceInfo = await helper.buildDeviceInfoString();
       http.Response response;
       // if (showLoadingDialog) AppDialogs.showLoadingDialog();
 
       if (jsonPayload != null) {
         headers = {
           'Content-type': 'application/json',
-          "Authorization" : token.toString()
+          "Authorization" : token.toString(),
+          "X-Device-Id":deviceInfo
         };
         _logRequest('POST', url, headers,
             jsonPayload: jsonPayload,
@@ -226,14 +70,13 @@ class ApiHelper  {
 
         response = await http
             .post(Uri.parse(url),
-            headers: headers, body: jsonPayload)
+            headers: headers, body: json.encode(jsonPayload))
             .timeout(Duration(seconds: timeoutDuration));
       }
       else if (formDataPayload != null) {
         headers = {
           'Content-type': 'multipart/form-data;',
-          "Authorization" : token.toString(),
-          "X-Device-Id":deviceInfo
+          "Authorization" : token.toString()
         };
 
         _logRequest('POST', url, headers,
@@ -317,185 +160,592 @@ class ApiHelper  {
   }
 
 
-  Future<String> postMark(endpoint,dynamic requestModel,String method) async {
-    // assert((jsonPayload == null && formDataPayload != null) ||
-    //     (jsonPayload != null && formDataPayload == null));
-    String data = "",token="";
-try {
+  Future<dynamic> get(String endpoint,
+      {bool showLoadingDialog = false,
+      bool isV5 = false,
+      bool showErrorDialog = true}) async {
+    try {
+      String url = (endpoint.startsWith(_baseUrl) ? '' : _baseUrl) + endpoint;
+      final timestamp =
+          DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final helper = DeviceInfoHelper();
+      final deviceInfo = await helper.buildDeviceInfoString();
 
+      String? token= await AppStorage.getString(AppStorage.token);
+      Map<String, String> headers = {"Authorization" : token.toString()+"."+timestamp.toString(),
+        "X-Device-Id":deviceInfo
+      };
 
-  String serverurl = (endpoint.startsWith(_baseUrl) ? '' : _baseUrl) + endpoint;
+      _logRequest('GET', url, headers);
 
-   token = "";
-
-  var url = Uri.parse(serverurl);
-  dynamic response = await http.post(url, headers: <String, String>{
-    'Content-Type': 'application/x-www-form-urlencoded',
-    'Authorization': "Bearer " + token
-  }, body: {
-    "exam_id":"1",
-    "class_id":26,
-    "section_id":30,
-    "exam_category_id":7,
-    "subject_id":12,
-    "student_id":113,
-    "session_id":30,
-    "marks":80,
-    "comment":"Nice"
-
-
-  } );
-  if (response.statusCode == 201) {
-    data = response.body.toString();
-  } else {
-    throw Exception("Failed to Data");
-  }
-}
-  catch (e, s) {
-print(e.toString());
-
-  }
-
-    // try {
-    //   String url = (endpoint.startsWith(_baseUrl) ? '' : _baseUrl) + endpoint;
-    //   String token = (await AppStorage.getValue(AppStorage.token)) ?? '';
-    //   Map<String, String> headers = {};
-    //
-    //   http.Response response;
-    //   if (showLoadingDialog) AppDialogs.showLoadingDialog();
-    //
-    //   if (jsonPayload != null) {
-    //     headers = {
-    //       'Content-type': 'application/json',
-    //       'Authorization': 'Bearer $token'
-    //     };
-    //
-    //     print("POST "+jsonPayload.toString()+" ");
-    //
-    //     // _logRequest('POST', url, headers,
-    //     //     jsonPayload: jsonPayload,
-    //     //     formDataPayload: dynamic,
-    //     //     formDataFiles: formDataFiles);
-    //
-    //     response = await http
-    //         .post(Uri.parse(url),
-    //         headers: headers, body: json.encode(jsonPayload))
-    //         .timeout(Duration(seconds: timeoutDuration));
-    //   }
-    //
-    //   else if (formDataPayload != null) {
-    //     headers = {
-    //       'Content-type': 'multipart/form-data;',
-    //       'Authorization': 'Bearer $token'
-    //     };
-    //
-    //     // _logRequest('POST', url, headers,
-    //     //     jsonPayload: jsonPayload,
-    //     //     formDataPayload: formDataPayload,
-    //     //     formDataFiles: formDataFiles);
-    //
-    //     dio.FormData formData = dio.FormData();
-    //
-    //     if (formDataFiles.isNotEmpty) {
-    //       formDataFiles.forEach((key, value) async {
-    //         if (value is List) {
-    //           List<String> list = [];
-    //           for (int i = 0; i < value.length; i++) {
-    //             if (value.isNotEmpty) {
-    //               list.add(value[i]);
-    //             }
-    //           }
-    //
-    //           formData.files.addAll(list.map(
-    //                   (e) => MapEntry(key, dio.MultipartFile.fromFileSync(e))));
-    //         } else {
-    //           formData.files
-    //               .add(MapEntry(key, dio.MultipartFile.fromFileSync(value)));
-    //         }
-    //       });
-    //     }
-    //     // formData.fields.addAll(formDataPayload.entries);
-    //
-    //     var res = await dio.Dio().post(
-    //       url,
-    //       options: dio.Options(validateStatus: (_) => true, headers: headers),
-    //       data: formData,
-    //       onSendProgress: (received, total) {
-    //         // print('send:${(received / total * 100).toStringAsFixed(1)}%');
-    //       },
-    //     );
-    //     response = http.Response(json.encode(res.data), res.statusCode ?? 0);
-    //   } else {
-    //     _logRequest('POST', url, headers,
-    //         jsonPayload: jsonPayload,
-    //         formDataPayload: formDataPayload,
-    //         formDataFiles: formDataFiles);
-    //
-    //     headers = {'Authorization': 'Bearer $token'};
-    //     var res = await dio.Dio().post(
-    //       url,
-    //       options: dio.Options(validateStatus: (_) => true, headers: headers),
-    //       onSendProgress: (received, total) {
-    //         // print('send:${(received / total * 100).toStringAsFixed(1)}%');
-    //       },
-    //     );
-    //     response = http.Response(json.encode(res.data), res.statusCode ?? 0);
-    //   }
-    //   if (showLoadingDialog) AppDialogs.closeDialog();
-    //
-    //   _logResponse('POST', url, headers, response,
-    //       jsonPayload: jsonPayload,
-    //       formDataPayload: formDataPayload,
-    //       formDataFiles: formDataFiles);
-    //   return _processResponse(response, showErrorDialog: showErrorDialog);
-    // } on SocketException {
-    //   if (showLoadingDialog) AppDialogs.closeDialog();
-    //   if (showErrorDialog) {
-    //     throw FetchDataException('No Internet connection');
-    //   }
-    // } on TimeoutException {
-    //   if (showLoadingDialog) AppDialogs.closeDialog();
-    //   if (showErrorDialog) {
-    //     throw ApiNotRespondingException(sessionTimedOutMessage);
-    //   }
-    // } catch (e, s) {
-    //   Completer().completeError(e, s);
-    //   if (showLoadingDialog) AppDialogs.closeDialog();
-    // }
-
-    return data;
-  }
+      http.Response response = await http.get(Uri.parse(url), headers: headers);
 
 
 
-  Future<String?> postAttendance(endpoint,dynamic requestModel,String method) async {
+      _logResponse('GET', url, headers, response);
 
 
-    String data="";
+      if(response.statusCode==401)
+      {
+        final helper = DeviceInfoHelper();
+        final deviceInfo = await helper.buildDeviceInfoString();
+        Map<String,String> m=new HashMap();
 
-    String serverurl = (endpoint.startsWith(_baseUrl) ? '' : _baseUrl) + endpoint;
+        String? uname=await AppStorage.getString(AppStorage.username);
+        String? pword=await AppStorage.getString(AppStorage.password);
 
-    String token =  '';
+        m['uuid']=deviceInfo.toString().trim();
+        m['mobile']=uname.toString();
+        m['password']=pword.toString();
+        m['timestamp']=ApiHelper.getTimeStamp();
 
-    var url = Uri.parse(serverurl);
-    final response = await http.post(url, headers: <String, String>{
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'Authorization':"Bearer "+ token
-    }, body: requestModel);
-    if (response.statusCode == 201 ) {
+        var response= await  postDatafor_login(Apimethodes.login+"?q="+ApiHelper.getTimeStamp().toString(),formDataPayload: m);
+
+        var js= jsonDecode(response) ;
+
+        if(js['status'].toString().compareTo("0") !=0)
+        {
+          AppStorage.setString(AppStorage.username, uname.toString());
+
+          AppStorage.setString(AppStorage.password, pword.toString());
 
 
-      data=response.body.toString();
+          AppStorage.SaveToken(AppStorage.token, js['token'].toString());
 
 
-    } else {
-      throw Exception("Failed to Data");
+          get(endpoint );
+
+
+        }
+
+
+
+      }
+
+      return _processResponse(response, showErrorDialog: showErrorDialog);
+    } on SocketException {
+      // if (showLoadingDialog) AppDialogs.closeDialog();
+      // if (showErrorDialog) {
+      //   throw FetchDataException('No Internet connection');
+      // }
+    } on TimeoutException {
+      // if (showLoadingDialog) AppDialogs.closeDialog();
+      // if (showErrorDialog) {
+      //   throw ApiNotRespondingException(sessionTimedOutMessage);
+      // }
     }
-
-
-
-    return data;
   }
+
+  Future<dynamic> post(endpoint,
+      {dynamic jsonPayload,
+      Map<String, String>? formDataPayload,
+      Map<String, dynamic> formDataFiles = const {},
+      bool showLoadingDialog = false,
+      bool? urlV5,
+      bool showErrorDialog = true}) async {
+
+
+    try {
+      final helper = DeviceInfoHelper();
+      final deviceInfo = await helper.buildDeviceInfoString();
+      String url = (endpoint.startsWith(_baseUrl) ? '' : _baseUrl) + endpoint;
+      // String token = (await AppStorage.getValue(AppStorage.token)) ?? '';
+      // Map<String, String> headers = {};
+      final timestamp =
+          DateTime.now().millisecondsSinceEpoch ~/ 1000;
+
+      String? token= await AppStorage.getString(AppStorage.token);
+      Map<String, String> headers = {"Authorization" : token.toString()+"."+timestamp.toString(),
+        "X-Device-Id":deviceInfo};
+
+      http.Response response;
+      // if (showLoadingDialog) AppDialogs.showLoadingDialog();
+
+      if (jsonPayload != null) {
+        headers = {
+          'Content-type': 'application/json',
+          "Authorization" : token.toString(),
+          "X-Device-Id":deviceInfo
+        };
+        _logRequest('POST', url, headers,
+            jsonPayload: jsonPayload,
+            formDataPayload: formDataPayload,
+            formDataFiles: formDataFiles);
+
+        response = await http
+            .post(Uri.parse(url),
+                headers: headers, body: json.encode(jsonPayload))
+            .timeout(Duration(seconds: timeoutDuration));
+      }
+      else if (formDataPayload != null) {
+        headers = {
+          'Content-type': 'multipart/form-data;',
+          "Authorization" : token.toString(),
+          "X-Device-Id":deviceInfo
+        };
+
+        _logRequest('POST', url, headers,
+            jsonPayload: jsonPayload,
+            formDataPayload: formDataPayload,
+            formDataFiles: formDataFiles);
+
+        dio.FormData formData = dio.FormData();
+
+        if (formDataFiles.isNotEmpty) {
+          formDataFiles.forEach((key, value) async {
+            if (value is List) {
+              List<String> list = [];
+              for (int i = 0; i < value.length; i++) {
+                if (value.isNotEmpty) {
+                  list.add(value[i]);
+                }
+              }
+
+              formData.files.addAll(list.map(
+                  (e) => MapEntry(key, dio.MultipartFile.fromFileSync(e))));
+            } else {
+              formData.files
+                  .add(MapEntry(key, dio.MultipartFile.fromFileSync(value)));
+            }
+          });
+        }
+        formData.fields.addAll(formDataPayload.entries);
+
+        var res = await dio.Dio().post(
+          url,
+          options: dio.Options(validateStatus: (_) => true, headers: headers),
+          data: formData,
+
+          onSendProgress: (received, total) {
+            // print('send:${(received / total * 100).toStringAsFixed(1)}%');
+          },
+        );
+        response = http.Response(json.encode(res.data), res.statusCode ?? 0);
+        print("url : "+url+":"+response.body.toString());
+      } else {
+        _logRequest('POST', url, headers,
+            jsonPayload: jsonPayload,
+            formDataPayload: formDataPayload,
+            formDataFiles: formDataFiles);
+
+        headers = {};
+        var res = await dio.Dio().post(
+          url,
+          options: dio.Options(validateStatus: (_) => true, headers: headers),
+          onSendProgress: (received, total) {
+            // print('send:${(received / total * 100).toStringAsFixed(1)}%');
+          },
+        );
+        response = http.Response(json.encode(res.data), res.statusCode ?? 0);
+      }
+      // if (showLoadingDialog) AppDialogs.closeDialog();
+
+      _logResponse('POST', url, headers, response,
+          jsonPayload: jsonPayload,
+          formDataPayload: formDataPayload,
+          formDataFiles: formDataFiles);
+
+      if(response.statusCode==401)
+      {
+        final helper = DeviceInfoHelper();
+        final deviceInfo = await helper.buildDeviceInfoString();
+        Map<String,String> m=new HashMap();
+
+        String? uname=await AppStorage.getString(AppStorage.username);
+        String? pword=await AppStorage.getString(AppStorage.password);
+
+        m['uuid']=deviceInfo.toString().trim();
+        m['mobile']=uname.toString();
+        m['password']=pword.toString();
+        m['timestamp']=ApiHelper.getTimeStamp();
+
+        var response= await  postDatafor_login(Apimethodes.login+"?q="+ApiHelper.getTimeStamp().toString(),formDataPayload: m);
+
+        var js= jsonDecode(response) ;
+
+        if(js['status'].toString().compareTo("0") !=0)
+        {
+          AppStorage.setString(AppStorage.username, uname.toString());
+
+          AppStorage.setString(AppStorage.password, pword.toString());
+
+
+          AppStorage.SaveToken(AppStorage.token, js['token'].toString());
+
+
+          post(endpoint,formDataPayload:formDataPayload );
+
+
+        }
+
+
+
+      }
+
+      return _processResponse(response, showErrorDialog: showErrorDialog);
+    } on SocketException {
+      // if (showLoadingDialog) AppDialogs.closeDialog();
+      // if (showErrorDialog) {
+      //   throw FetchDataException('No Internet connection');
+      // }
+    } on TimeoutException {
+      // if (showLoadingDialog) AppDialogs.closeDialog();
+      // if (showErrorDialog) {
+      //   throw ApiNotRespondingException(sessionTimedOutMessage);
+      // }
+    } catch (e, s) {
+      // Completer().completeError(e, s);
+      // if (showLoadingDialog) AppDialogs.closeDialog();
+    }
+  }
+
+
+  Future<dynamic> postModified(endpoint,
+      {dynamic jsonPayload,
+        Map<String, String>? formDataPayload,
+        Map<String, dynamic> formDataFiles = const {},
+        bool showLoadingDialog = false,
+        bool? urlV5,
+        bool showErrorDialog = true}) async {
+
+
+    try {
+      String url = (endpoint.startsWith(_baseUrl) ? '' : _baseUrl) + endpoint;
+      // String token = (await AppStorage.getValue(AppStorage.token)) ?? '';
+      // Map<String, String> headers = {};
+      final timestamp =
+          DateTime.now().millisecondsSinceEpoch ~/ 1000;
+      final helper = DeviceInfoHelper();
+      final deviceInfo = await helper.buildDeviceInfoString();
+
+      String? token= await AppStorage.getString(AppStorage.token);
+      Map<String, String> headers = {"Authorization" : token.toString(),
+        "X-Device-Id":deviceInfo
+      };
+
+      http.Response response;
+      // if (showLoadingDialog) AppDialogs.showLoadingDialog();
+
+      if (jsonPayload != null) {
+        headers = {
+          'Content-type': 'application/json',
+          "Authorization" : token.toString(),
+          "X-Device-Id":deviceInfo
+        };
+        _logRequest('POST', url, headers,
+            jsonPayload: jsonPayload,
+            formDataPayload: formDataPayload,
+            formDataFiles: formDataFiles);
+
+        response = await http
+            .post(Uri.parse(url),
+            headers: headers, body: jsonPayload)
+            .timeout(Duration(seconds: timeoutDuration));
+      }
+      else if (formDataPayload != null) {
+        headers = {
+          'Content-type': 'multipart/form-data;',
+          "Authorization" : token.toString(),
+          "X-Device-Id":deviceInfo
+        };
+
+        _logRequest('POST', url, headers,
+            jsonPayload: jsonPayload,
+            formDataPayload: formDataPayload,
+            formDataFiles: formDataFiles);
+
+        dio.FormData formData = dio.FormData();
+
+        if (formDataFiles.isNotEmpty) {
+          formDataFiles.forEach((key, value) async {
+            if (value is List) {
+              List<String> list = [];
+              for (int i = 0; i < value.length; i++) {
+                if (value.isNotEmpty) {
+                  list.add(value[i]);
+                }
+              }
+
+              formData.files.addAll(list.map(
+                      (e) => MapEntry(key, dio.MultipartFile.fromFileSync(e))));
+            } else {
+              formData.files
+                  .add(MapEntry(key, dio.MultipartFile.fromFileSync(value)));
+            }
+          });
+        }
+        formData.fields.addAll(formDataPayload.entries);
+
+        var res = await dio.Dio().post(
+          url,
+          options: dio.Options(validateStatus: (_) => true, headers: headers),
+          data: formData,
+
+          onSendProgress: (received, total) {
+            // print('send:${(received / total * 100).toStringAsFixed(1)}%');
+          },
+        );
+        response = http.Response(json.encode(res.data), res.statusCode ?? 0);
+        print("url : "+url+":"+response.body.toString());
+      } else {
+        _logRequest('POST', url, headers,
+            jsonPayload: jsonPayload,
+            formDataPayload: formDataPayload,
+            formDataFiles: formDataFiles);
+
+        headers = {};
+        var res = await dio.Dio().post(
+          url,
+          options: dio.Options(validateStatus: (_) => true, headers: headers),
+          onSendProgress: (received, total) {
+            // print('send:${(received / total * 100).toStringAsFixed(1)}%');
+          },
+        );
+        response = http.Response(json.encode(res.data), res.statusCode ?? 0);
+      }
+      // if (showLoadingDialog) AppDialogs.closeDialog();
+
+      _logResponse('POST', url, headers, response,
+          jsonPayload: jsonPayload,
+          formDataPayload: formDataPayload,
+          formDataFiles: formDataFiles);
+
+
+      if(response.statusCode==401)
+        {
+          final helper = DeviceInfoHelper();
+          final deviceInfo = await helper.buildDeviceInfoString();
+          Map<String,String> m=new HashMap();
+
+          String? uname=await AppStorage.getString(AppStorage.username);
+          String? pword=await AppStorage.getString(AppStorage.password);
+
+          m['uuid']=deviceInfo.toString().trim();
+          m['mobile']=uname.toString();
+          m['password']=pword.toString();
+          m['timestamp']=ApiHelper.getTimeStamp();
+
+          var response= await  postDatafor_login(Apimethodes.login+"?q="+ApiHelper.getTimeStamp().toString(),formDataPayload: m);
+
+          var js= jsonDecode(response) ;
+
+          if(js['status'].toString().compareTo("0") !=0)
+          {
+            AppStorage.setString(AppStorage.username, uname.toString());
+
+            AppStorage.setString(AppStorage.password, pword.toString());
+
+
+            AppStorage.SaveToken(AppStorage.token, js['token'].toString());
+
+
+            postModified(endpoint,formDataPayload:formDataPayload );
+
+
+          }
+
+
+
+        }
+
+
+      return _processResponse(response, showErrorDialog: showErrorDialog);
+    } on SocketException {
+      // if (showLoadingDialog) AppDialogs.closeDialog();
+      // if (showErrorDialog) {
+      //   throw FetchDataException('No Internet connection');
+      // }
+    } on TimeoutException {
+      // if (showLoadingDialog) AppDialogs.closeDialog();
+      // if (showErrorDialog) {
+      //   throw ApiNotRespondingException(sessionTimedOutMessage);
+      // }
+    } catch (e, s) {
+      // Completer().completeError(e, s);
+      // if (showLoadingDialog) AppDialogs.closeDialog();
+    }
+  }
+
+
+//   Future<String> postMark(endpoint,dynamic requestModel,String method) async {
+//     // assert((jsonPayload == null && formDataPayload != null) ||
+//     //     (jsonPayload != null && formDataPayload == null));
+//     String data = "",token="";
+// try {
+//
+//
+//   String serverurl = (endpoint.startsWith(_baseUrl) ? '' : _baseUrl) + endpoint;
+//
+//    token = "";
+//
+//   var url = Uri.parse(serverurl);
+//   dynamic response = await http.post(url, headers: <String, String>{
+//     'Content-Type': 'application/x-www-form-urlencoded',
+//     'Authorization': "Bearer " + token
+//   }, body: {
+//     "exam_id":"1",
+//     "class_id":26,
+//     "section_id":30,
+//     "exam_category_id":7,
+//     "subject_id":12,
+//     "student_id":113,
+//     "session_id":30,
+//     "marks":80,
+//     "comment":"Nice"
+//
+//
+//   } );
+//   if (response.statusCode == 201) {
+//     data = response.body.toString();
+//   } else {
+//     throw Exception("Failed to Data");
+//   }
+// }
+//   catch (e, s) {
+// print(e.toString());
+//
+//   }
+//
+//     // try {
+//     //   String url = (endpoint.startsWith(_baseUrl) ? '' : _baseUrl) + endpoint;
+//     //   String token = (await AppStorage.getValue(AppStorage.token)) ?? '';
+//     //   Map<String, String> headers = {};
+//     //
+//     //   http.Response response;
+//     //   if (showLoadingDialog) AppDialogs.showLoadingDialog();
+//     //
+//     //   if (jsonPayload != null) {
+//     //     headers = {
+//     //       'Content-type': 'application/json',
+//     //       'Authorization': 'Bearer $token'
+//     //     };
+//     //
+//     //     print("POST "+jsonPayload.toString()+" ");
+//     //
+//     //     // _logRequest('POST', url, headers,
+//     //     //     jsonPayload: jsonPayload,
+//     //     //     formDataPayload: dynamic,
+//     //     //     formDataFiles: formDataFiles);
+//     //
+//     //     response = await http
+//     //         .post(Uri.parse(url),
+//     //         headers: headers, body: json.encode(jsonPayload))
+//     //         .timeout(Duration(seconds: timeoutDuration));
+//     //   }
+//     //
+//     //   else if (formDataPayload != null) {
+//     //     headers = {
+//     //       'Content-type': 'multipart/form-data;',
+//     //       'Authorization': 'Bearer $token'
+//     //     };
+//     //
+//     //     // _logRequest('POST', url, headers,
+//     //     //     jsonPayload: jsonPayload,
+//     //     //     formDataPayload: formDataPayload,
+//     //     //     formDataFiles: formDataFiles);
+//     //
+//     //     dio.FormData formData = dio.FormData();
+//     //
+//     //     if (formDataFiles.isNotEmpty) {
+//     //       formDataFiles.forEach((key, value) async {
+//     //         if (value is List) {
+//     //           List<String> list = [];
+//     //           for (int i = 0; i < value.length; i++) {
+//     //             if (value.isNotEmpty) {
+//     //               list.add(value[i]);
+//     //             }
+//     //           }
+//     //
+//     //           formData.files.addAll(list.map(
+//     //                   (e) => MapEntry(key, dio.MultipartFile.fromFileSync(e))));
+//     //         } else {
+//     //           formData.files
+//     //               .add(MapEntry(key, dio.MultipartFile.fromFileSync(value)));
+//     //         }
+//     //       });
+//     //     }
+//     //     // formData.fields.addAll(formDataPayload.entries);
+//     //
+//     //     var res = await dio.Dio().post(
+//     //       url,
+//     //       options: dio.Options(validateStatus: (_) => true, headers: headers),
+//     //       data: formData,
+//     //       onSendProgress: (received, total) {
+//     //         // print('send:${(received / total * 100).toStringAsFixed(1)}%');
+//     //       },
+//     //     );
+//     //     response = http.Response(json.encode(res.data), res.statusCode ?? 0);
+//     //   } else {
+//     //     _logRequest('POST', url, headers,
+//     //         jsonPayload: jsonPayload,
+//     //         formDataPayload: formDataPayload,
+//     //         formDataFiles: formDataFiles);
+//     //
+//     //     headers = {'Authorization': 'Bearer $token'};
+//     //     var res = await dio.Dio().post(
+//     //       url,
+//     //       options: dio.Options(validateStatus: (_) => true, headers: headers),
+//     //       onSendProgress: (received, total) {
+//     //         // print('send:${(received / total * 100).toStringAsFixed(1)}%');
+//     //       },
+//     //     );
+//     //     response = http.Response(json.encode(res.data), res.statusCode ?? 0);
+//     //   }
+//     //   if (showLoadingDialog) AppDialogs.closeDialog();
+//     //
+//     //   _logResponse('POST', url, headers, response,
+//     //       jsonPayload: jsonPayload,
+//     //       formDataPayload: formDataPayload,
+//     //       formDataFiles: formDataFiles);
+//     //   return _processResponse(response, showErrorDialog: showErrorDialog);
+//     // } on SocketException {
+//     //   if (showLoadingDialog) AppDialogs.closeDialog();
+//     //   if (showErrorDialog) {
+//     //     throw FetchDataException('No Internet connection');
+//     //   }
+//     // } on TimeoutException {
+//     //   if (showLoadingDialog) AppDialogs.closeDialog();
+//     //   if (showErrorDialog) {
+//     //     throw ApiNotRespondingException(sessionTimedOutMessage);
+//     //   }
+//     // } catch (e, s) {
+//     //   Completer().completeError(e, s);
+//     //   if (showLoadingDialog) AppDialogs.closeDialog();
+//     // }
+//
+//     return data;
+//   }
+
+
+
+  // Future<String?> postAttendance(endpoint,dynamic requestModel,String method) async {
+  //
+  //
+  //   String data="";
+  //
+  //   String serverurl = (endpoint.startsWith(_baseUrl) ? '' : _baseUrl) + endpoint;
+  //
+  //   String token =  '';
+  //
+  //   var url = Uri.parse(serverurl);
+  //   final response = await http.post(url, headers: <String, String>{
+  //     'Content-Type': 'application/x-www-form-urlencoded',
+  //     'Authorization':"Bearer "+ token
+  //   }, body: requestModel);
+  //   if (response.statusCode == 201 ) {
+  //
+  //
+  //     data=response.body.toString();
+  //
+  //
+  //   } else {
+  //     throw Exception("Failed to Data");
+  //   }
+  //
+  //
+  //
+  //   return data;
+  // }
 
 
 
@@ -540,7 +790,7 @@ print(e.toString());
         //       'Server cannot or will not process the request due to something that is perceived to be a client error');
         // }
       case 401:
-        Map map = json.decode(utf8.decode(response.bodyBytes));
+        // Map map = json.decode(utf8.decode(response.bodyBytes));
         // throw UnAuthorizedException(
         //   map['message'] ?? 'Session expired! Please login to continue',
         // );

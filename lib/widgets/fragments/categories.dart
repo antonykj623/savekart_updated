@@ -180,7 +180,7 @@ class _CategoryProductScreenState extends State<CategoryProductScreen>
       if (!mounted) return;
 
       final activeProducts = <ProductsData>[];
-      if (productEntity.status == 1 && productEntity.data != null) {
+      if (productEntity.status == 200 && productEntity.data != null) {
         for (final item in productEntity.data!) {
           if (item.status.toString() == "0") {
             activeProducts.add(item);
